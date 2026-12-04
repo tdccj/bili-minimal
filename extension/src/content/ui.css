@@ -1,0 +1,1281 @@
+/* BiliMinimal 注入样式：全部以 bmm- / #bmm- 前缀命名，避免和 B 站样式互相污染
+ * 颜色全部走 CSS 变量，主题由 util.js 写到 html[data-bmm-theme]（light / dark）。
+ * 「跟随系统」在 JS 里先解析成 light/dark 再写入，所以这里只需要两套变量。
+ */
+
+/* ---------------- 主题变量 ---------------- */
+:root {
+  --bmm-bg: #08090c;
+  --bmm-bg-2: #0a0b0f;
+  --bmm-panel: rgba(20, 22, 28, 0.92);
+  --bmm-text: #e8eaee;
+  --bmm-text-strong: #f6f8fb;
+  --bmm-text-2: #b7bdc7;
+  --bmm-text-3: #8b93a1;
+  --bmm-text-4: #5a6472;
+  --bmm-line: rgba(255, 255, 255, 0.1);
+  --bmm-line-soft: rgba(255, 255, 255, 0.06);
+  --bmm-fill: rgba(255, 255, 255, 0.035);
+  --bmm-fill-hover: rgba(255, 255, 255, 0.09);
+  --bmm-accent: #fb7299;
+  --bmm-accent-hover: #ff85a8;
+  --bmm-accent-soft: rgba(251, 114, 153, 0.1);
+  --bmm-accent-line: rgba(251, 114, 153, 0.5);
+  --bmm-glow-1: rgba(251, 114, 153, 0.14);
+  --bmm-glow-2: rgba(0, 174, 236, 0.12);
+  --bmm-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  --bmm-shadow-sm: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --bmm-note-bg: rgba(14, 16, 21, 0.9);
+  --bmm-warn: #c98a3a;
+  --bmm-focus-ring: rgba(251, 114, 153, 0.14);
+}
+
+html[data-bmm-theme='light'] {
+  --bmm-bg: #f4f5f8;
+  --bmm-bg-2: #ffffff;
+  --bmm-panel: rgba(255, 255, 255, 0.96);
+  --bmm-text: #1b2130;
+  --bmm-text-strong: #10151f;
+  --bmm-text-2: #414a5a;
+  --bmm-text-3: #6b7383;
+  --bmm-text-4: #9aa2b0;
+  --bmm-line: rgba(16, 22, 34, 0.12);
+  --bmm-line-soft: rgba(16, 22, 34, 0.07);
+  --bmm-fill: rgba(16, 22, 34, 0.035);
+  --bmm-fill-hover: rgba(16, 22, 34, 0.07);
+  --bmm-accent: #e6457a;
+  --bmm-accent-hover: #d13a6d;
+  --bmm-accent-soft: rgba(230, 69, 122, 0.09);
+  --bmm-accent-line: rgba(230, 69, 122, 0.45);
+  --bmm-glow-1: rgba(251, 114, 153, 0.16);
+  --bmm-glow-2: rgba(0, 174, 236, 0.1);
+  --bmm-shadow: 0 24px 70px rgba(20, 26, 40, 0.16);
+  --bmm-shadow-sm: 0 8px 24px rgba(20, 26, 40, 0.12);
+  --bmm-note-bg: rgba(255, 255, 255, 0.95);
+  --bmm-warn: #b0641a;
+  --bmm-focus-ring: rgba(230, 69, 122, 0.12);
+}
+
+/* ---------------- 极简首页 ---------------- */
+html.bmm-home,
+html.bmm-home body {
+  background: var(--bmm-bg) !important;
+  overflow: hidden !important;
+  height: 100%;
+}
+
+html.bmm-home body > *:not(#bmm-home-root) {
+  display: none !important;
+}
+
+#bmm-home-root.bmm-home {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 40px 24px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(1100px 620px at 78% -10%, var(--bmm-glow-1), transparent 60%),
+    radial-gradient(900px 520px at 8% 110%, var(--bmm-glow-2), transparent 62%),
+    var(--bmm-bg);
+  color: var(--bmm-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* 站点样式会一路继承下来（行首标点挤压 / 半角标点 / 合成窄体……），会把标题
+     开头的「【」压成细条形、紧贴卡片左缘，看着就像被截断。B 站标题大量以【】
+     开头，所以这里把跟标点宽度有关的排版权全部归零，不让站点影响我们的卡片。 */
+  text-spacing-trim: space-all;
+  text-autospace: no-autospace;
+  hanging-punctuation: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  font-stretch: normal;
+  font-synthesis: none;
+  font-variant-east-asian: normal;
+  font-feature-settings: normal;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* B 站样式给 <a> 统一挂了负的 text-indent（图标链接常见写法），它会继承进卡片标题，
+ * 把首字推到盒子外面、再被 overflow: hidden 裁掉 —— 看上去就是标题左边被切。
+ * 注入的 UI 一律把 text-indent 归零，不让站点样式带跑我们的排版。
+ */
+#bmm-home-root,
+#bmm-home-root *,
+.bmm-curtain,
+.bmm-curtain *,
+.bmm-rec-note,
+.bmm-rec-note * {
+  text-indent: 0;
+}
+
+#bmm-home-root .bmm-home-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+}
+
+#bmm-home-root .bmm-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bmm-accent);
+  font-weight: 600;
+}
+
+#bmm-home-root .bmm-brand-sub {
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  color: var(--bmm-text-3);
+  text-transform: none;
+}
+
+#bmm-home-root .bmm-head-actions {
+  display: flex;
+  gap: 8px;
+}
+
+#bmm-home-root .bmm-ghost {
+  appearance: none;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-fill);
+  color: var(--bmm-text-3);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  font-family: inherit;
+}
+
+#bmm-home-root .bmm-ghost:hover {
+  color: var(--bmm-text);
+  border-color: var(--bmm-accent-line);
+  background: var(--bmm-accent-soft);
+}
+
+#bmm-home-root .bmm-theme {
+  min-width: 76px;
+}
+
+#bmm-home-root .bmm-home-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+}
+
+#bmm-home-root .bmm-clock {
+  font-size: clamp(52px, 8vw, 104px);
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--bmm-text);
+}
+
+#bmm-home-root .bmm-sub {
+  font-size: 13px;
+  color: var(--bmm-text-3);
+  letter-spacing: 0.04em;
+  margin-bottom: 26px;
+}
+
+#bmm-home-root .bmm-search {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: min(560px, 82vw);
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-fill);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+#bmm-home-root .bmm-search:focus-within {
+  border-color: var(--bmm-accent-line);
+  box-shadow: 0 0 0 4px var(--bmm-accent-soft);
+}
+
+#bmm-home-root .bmm-input {
+  flex: 1 1 auto;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--bmm-text);
+  font-size: 15px;
+  padding: 14px 16px;
+  font-family: inherit;
+}
+
+#bmm-home-root .bmm-input::placeholder {
+  color: var(--bmm-text-4);
+}
+
+#bmm-home-root .bmm-search-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--bmm-text-3);
+  font-size: 13px;
+  padding: 0 16px;
+  height: 46px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.15s;
+}
+
+#bmm-home-root .bmm-search-btn:hover {
+  color: var(--bmm-accent);
+}
+
+#bmm-home-root .bmm-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+  max-width: 640px;
+}
+
+#bmm-home-root .bmm-link {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--bmm-text-3);
+  text-decoration: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+#bmm-home-root .bmm-link:hover {
+  color: var(--bmm-text);
+  background: var(--bmm-fill-hover);
+  border-color: var(--bmm-line-soft);
+  text-decoration: none;
+}
+
+#bmm-home-root .bmm-home-foot {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--bmm-text-4);
+  letter-spacing: 0.03em;
+  min-height: 18px;
+}
+
+#bmm-home-root .bmm-ver {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 在看视频 ---------------- */
+/* 紧凑版：卡片固定小尺寸、整体 fit-content 居中，视觉重量低于上方的时钟与搜索 */
+#bmm-home-root .bmm-watch {
+  --bmm-watch-gap: 10px;
+  /* 卡片宽度：上限 158px；窗口变窄时按当前列数均分 92vw，不出现横溢出 */
+  --bmm-watch-card: min(
+    158px,
+    calc((92vw - (var(--bmm-watch-cols, 3) - 1) * var(--bmm-watch-gap)) / var(--bmm-watch-cols, 3))
+  );
+  /* 宽度按列数算死：收起时只剩控件行，宽度也不会跟着缩，右侧「管理」不跑位 */
+  --bmm-watch-width: calc(
+    var(--bmm-watch-cols, 3) * var(--bmm-watch-card) +
+    (var(--bmm-watch-cols, 3) - 1) * var(--bmm-watch-gap)
+  );
+  flex: 0 1 auto;
+  /* 竖向 flex：高度不够时让网格收缩（内部滚动），控件行始终留在块内最下方 */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: var(--bmm-watch-width);
+  max-width: 92vw;
+  /* 贴住页脚：控件行固定在底部，卡片网格从它上方往上长 */
+  margin: 4px auto 0;
+  animation: bmm-fade 0.25s ease-out;
+}
+
+#bmm-home-root .bmm-watch-head {
+  /* 控件行只有「箭头 + 在看视频」，居中放在卡片下方；上留 9px 与网格隔开 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 9px 1px 0;
+}
+
+#bmm-home-root .bmm-watch-toggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 2px 6px;
+  margin: 0;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--bmm-text-4);
+  transition: color 0.15s;
+}
+
+#bmm-home-root .bmm-watch-toggle:hover {
+  color: var(--bmm-text-2);
+}
+
+#bmm-home-root .bmm-watch-chev {
+  /* 用边框画三角：字符 ▾ 在 9px 下很多环境渲染成一个小点 */
+  width: 0;
+  height: 0;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4.5px solid currentColor;
+  display: inline-block;
+  transform-origin: 50% 40%;
+  transition: transform 0.2s ease;
+}
+
+#bmm-home-root .bmm-watch.is-collapsed .bmm-watch-chev {
+  /* 控件在列表下方：收起时箭头朝上（点一下往上展开），展开时朝下 */
+  transform: rotate(180deg);
+}
+
+#bmm-home-root .bmm-watch-label {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: inherit;
+}
+
+#bmm-home-root .bmm-watch-grid {
+  /* 用 flex + wrap 而不是 grid：一行放不下时最后一行的少量卡片也能自动居中 */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--bmm-watch-gap);
+  /* 高度不够时收缩并内部滚动（min-height: 0 + flex-shrink），不会把下方控件行顶出去 */
+  flex: 0 1 auto;
+  min-height: 0;
+  /* 顶部留 3px 给 hover 的 translateY(-2px)，防止被 overflow 裁切 */
+  padding: 3px 0 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* 隐藏滚动条：经典滚动条会在网格内容区里占 ~11px，3 列就放不下、掉成 2 列。
+     滚轮 / 触控板照常滚（macOS 本来也是悬浮滚动条）。 */
+  scrollbar-width: none;
+  /* 58vh：一张卡片约 148px，9 个 3 行 ≈ 460px，900px 高的窗口里一屏放得下；
+     更矮的窗口在网格内部滚动，下方控件行不会被滚走 */
+  max-height: 58vh;
+  transition: max-height 0.24s ease, padding 0.24s ease, opacity 0.18s ease;
+}
+
+#bmm-home-root .bmm-watch-grid::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* 收起：网格向上折进控件行里，控件行位置不变 */
+#bmm-home-root .bmm-watch.is-collapsed .bmm-watch-grid {
+  max-height: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow-y: hidden;
+}
+
+#bmm-home-root .bmm-watch-card {
+  display: block;
+  flex: 0 0 auto;
+  width: var(--bmm-watch-card);
+  min-width: 0;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: transform 0.16s ease;
+}
+
+#bmm-home-root .bmm-watch-card:hover {
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+
+#bmm-home-root .bmm-watch-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--bmm-bg-2);
+  border: 1px solid var(--bmm-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#bmm-home-root .bmm-watch-card:hover .bmm-watch-thumb {
+  border-color: var(--bmm-accent-line);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+#bmm-home-root .bmm-watch-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease, opacity 0.25s ease;
+}
+
+#bmm-home-root .bmm-watch-card:hover .bmm-watch-thumb img {
+  transform: scale(1.035);
+}
+
+#bmm-home-root .bmm-watch-nopic {
+  font-size: 10px;
+  color: var(--bmm-text-4);
+}
+
+#bmm-home-root .bmm-watch-duration {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+#bmm-home-root .bmm-watch-text {
+  /* 文字区留 1px 内边距：行首字形（尤其全角标点）有墨迹外溢时不会贴着封面的边缘被裁 */
+  padding: 0 1px;
+  margin-top: 6px;
+}
+
+#bmm-home-root .bmm-watch-title {
+  /* 12.5px + 1.45：全角标点在这个字号下笔画更清楚，两行也不会贴太紧 */
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--bmm-text-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  /* 让最后一行尽量不是孤零零一两个字（不支持的引擎会忽略） */
+  text-wrap: pretty;
+  transition: color 0.16s ease;
+}
+
+#bmm-home-root .bmm-watch-meta {
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--bmm-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.8;
+  transition: color 0.16s ease, opacity 0.16s ease;
+}
+
+#bmm-home-root .bmm-watch-card:hover .bmm-watch-title {
+  color: var(--bmm-text);
+}
+
+#bmm-home-root .bmm-watch-card:hover .bmm-watch-meta {
+  color: var(--bmm-text-3);
+  opacity: 1;
+}
+
+/* 空状态：主区里的低调虚线入口 */
+#bmm-home-root .bmm-watch-empty {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  margin: 20px auto 0;
+}
+
+#bmm-home-root .bmm-watch-add {
+  appearance: none;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--bmm-text-4);
+  background: transparent;
+  border: 1px dashed var(--bmm-line);
+  border-radius: 999px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+
+#bmm-home-root .bmm-watch-add:hover {
+  color: var(--bmm-accent);
+  border-color: var(--bmm-accent-line);
+  background: var(--bmm-accent-soft);
+}
+
+/* ---------------- 检查幕布 ---------------- */
+.bmm-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bmm-bg-2);
+  color: var(--bmm-text-3);
+  font-size: 13px;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.bmm-curtain-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 0.04em;
+}
+
+.bmm-spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--bmm-accent-soft);
+  border-top-color: var(--bmm-accent);
+  border-radius: 50%;
+  animation: bmm-spin 0.7s linear infinite;
+}
+
+@keyframes bmm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------------- 拦截页 ---------------- */
+html.bmm-blocked {
+  overflow: hidden !important;
+}
+
+.bmm-block {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bmm-bg-2);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  animation: bmm-fade 0.18s ease-out;
+}
+
+@keyframes bmm-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.bmm-block-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(680px 420px at 50% 8%, var(--bmm-glow-1), transparent 65%),
+    radial-gradient(520px 340px at 82% 92%, var(--bmm-glow-2), transparent 68%);
+  pointer-events: none;
+}
+
+.bmm-block-card {
+  position: relative;
+  /* 560px：动作条拆成上下两列，不再需要为一行放 7 个胶囊而加宽 */
+  width: min(560px, 88vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 34px 34px 26px;
+  border-radius: 16px;
+  border: 1px solid var(--bmm-line-soft);
+  background: var(--bmm-panel);
+  box-shadow: var(--bmm-shadow);
+  color: var(--bmm-text);
+  backdrop-filter: blur(6px);
+}
+
+.bmm-block-tag {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--bmm-accent);
+  border: 1px solid var(--bmm-accent-line);
+  background: var(--bmm-accent-soft);
+  border-radius: 999px;
+  padding: 4px 10px;
+  margin-bottom: 16px;
+}
+
+.bmm-block-h {
+  margin: 0 0 14px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--bmm-text-strong);
+}
+
+.bmm-block-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--bmm-text-2);
+  word-break: break-all;
+}
+
+.bmm-block-meta {
+  margin: 0 0 22px;
+  font-size: 12px;
+  color: var(--bmm-text-3);
+  letter-spacing: 0.03em;
+}
+
+.bmm-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.bmm-btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-fill);
+  color: var(--bmm-text-2);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.bmm-btn:hover {
+  color: var(--bmm-text);
+  background: var(--bmm-fill-hover);
+}
+
+.bmm-btn-primary {
+  background: var(--bmm-accent);
+  border-color: var(--bmm-accent);
+  color: #fff;
+}
+
+.bmm-btn-primary:hover {
+  background: var(--bmm-accent-hover);
+  border-color: var(--bmm-accent-hover);
+  color: #fff;
+}
+
+.bmm-block-hint {
+  margin: 16px 0 0;
+  font-size: 11px;
+  color: var(--bmm-text-4);
+  letter-spacing: 0.03em;
+  min-height: 14px;
+}
+
+/* 暂停拦截：半小时 / 今天。做成次级小胶囊，别和主按钮抢视线 */
+.bmm-block-pause {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bmm-line-soft);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--bmm-text-4);
+}
+
+.bmm-pause-label {
+  color: var(--bmm-text-3);
+}
+
+.bmm-pause-btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bmm-line);
+  background: transparent;
+  color: var(--bmm-text-3);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.bmm-pause-btn:hover {
+  color: var(--bmm-text);
+  background: var(--bmm-fill-hover);
+}
+
+.bmm-pause-note {
+  margin-left: auto;
+  color: var(--bmm-text-4);
+}
+
+
+/* ---------------- 拦截页 · AI 总结 ---------------- */
+.bmm-sum {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bmm-line-soft);
+  text-indent: 0;
+}
+
+/* 独立总结页：顶部没有开关行，不需要那条分隔线 */
+.bmm-sum-card .bmm-sum {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.bmm-sum-card .bmm-block-h {
+  font-size: 18px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+
+.bmm-sum-card .bmm-block-meta {
+  margin-bottom: 14px;
+}
+
+/* 底部「关闭，回到视频」：与上方内容拉开、居中，不再贴着来源行 */
+.bmm-sum-back {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--bmm-line-soft);
+  justify-content: center;
+}
+
+.bmm-close-back {
+  padding: 9px 22px;
+  font-size: 12.5px;
+  color: var(--bmm-text-3);
+}
+
+.bmm-close-back:hover {
+  color: var(--bmm-text);
+}
+
+/* 右上角关闭：固定视口，不随卡片滚动 */
+.bmm-close-x {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 2147483003;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-fill);
+  color: var(--bmm-text-3);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.bmm-close-x:hover {
+  color: var(--bmm-text);
+  background: var(--bmm-fill-hover);
+  border-color: var(--bmm-accent-line);
+}
+
+/* 投币 / 收藏面板弹出时遮罩让位，右上角×也藏起来，用右下角「回到总结」代替 */
+.bmm-block.bmm-behind .bmm-close-x {
+  display: none;
+}
+
+/* 未拦截视频右下角的入口 */
+.bmm-sum-entry {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147482998;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-note-bg);
+  color: var(--bmm-text-2);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 12.5px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  opacity: 0.62;
+  box-shadow: var(--bmm-shadow-sm);
+  backdrop-filter: blur(6px);
+  transition: opacity 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.bmm-sum-entry:hover {
+  opacity: 1;
+  color: var(--bmm-text);
+  border-color: var(--bmm-accent-line);
+}
+
+.bmm-sum-entry.bmm-entry-hidden {
+  display: none;
+}
+
+.bmm-sum-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bmm-sum-label {
+  font-size: 13px;
+  color: var(--bmm-text-2);
+  letter-spacing: 0.02em;
+}
+
+.bmm-sum-tip {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--bmm-text-4);
+}
+
+.bmm-switch {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 21px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-fill);
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s;
+}
+
+.bmm-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--bmm-text-4);
+  transition: transform 0.16s, background 0.16s;
+}
+
+.bmm-switch.on {
+  background: var(--bmm-accent-soft);
+  border-color: var(--bmm-accent-line);
+}
+
+.bmm-switch.on .bmm-switch-knob {
+  transform: translateX(17px);
+  background: var(--bmm-accent);
+}
+
+.bmm-sum-body {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--bmm-text-2);
+}
+
+.bmm-sum-body[hidden] {
+  display: none !important;
+}
+
+.bmm-sum-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--bmm-text-3);
+  padding: 4px 0;
+}
+
+.bmm-sum-tldr {
+  margin: 0 0 16px;
+  padding-left: 10px;
+  border-left: 2px solid var(--bmm-accent);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--bmm-text-strong);
+}
+
+.bmm-sum-sec {
+  margin-bottom: 14px;
+}
+
+.bmm-sum-sec:last-of-type {
+  margin-bottom: 0;
+}
+
+.bmm-sum-h {
+  margin: 0 0 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--bmm-text-4);
+}
+
+.bmm-sum-point {
+  margin-bottom: 9px;
+  padding-left: 10px;
+  border-left: 1px solid var(--bmm-line);
+}
+
+.bmm-sum-point:last-child {
+  margin-bottom: 0;
+}
+
+.bmm-sum-point-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.bmm-sum-claim {
+  color: var(--bmm-text);
+}
+
+.bmm-sum-evidence {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--bmm-text-3);
+}
+
+.bmm-ts {
+  flex: none;
+  appearance: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-fill);
+  color: var(--bmm-accent);
+  cursor: pointer;
+}
+
+.bmm-ts:hover {
+  border-color: var(--bmm-accent-line);
+  background: var(--bmm-accent-soft);
+}
+
+.bmm-sum-line {
+  margin-bottom: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--bmm-line);
+}
+
+.bmm-sum-line-dim {
+  color: var(--bmm-text-3);
+  font-size: 12px;
+}
+
+.bmm-sum-data-row {
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--bmm-line-soft);
+}
+
+.bmm-sum-data-row:last-child {
+  border-bottom: none;
+}
+
+.bmm-sum-data-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.bmm-sum-data-item {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--bmm-text-3);
+  word-break: break-word;
+}
+
+.bmm-sum-data-body {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.bmm-sum-data-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bmm-text-strong);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.bmm-sum-data-ctx {
+  font-size: 11.5px;
+  color: var(--bmm-text-4);
+  word-break: break-word;
+}
+
+.bmm-sum-foot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bmm-line-soft);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--bmm-text-4);
+}
+
+.bmm-sum-err {
+  font-size: 12.5px;
+  color: var(--bmm-warn);
+}
+
+.bmm-sum-hint {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--bmm-text-4);
+}
+
+.bmm-sum-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bmm-sum-actions .bmm-btn {
+  padding: 7px 14px;
+  font-size: 12px;
+}
+
+.bmm-sum-plain {
+  max-height: 42vh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--bmm-text-2);
+}
+
+/* 动作条：两列。主操作（点赞/投币/收藏/分享）在上，导出与关注在下。
+ * 每列内部仍然自动换行，窄屏时也不会溢出。 */
+.bmm-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bmm-line-soft);
+}
+
+.bmm-act-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.bmm-act {
+  appearance: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-fill);
+  color: var(--bmm-text-2);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.bmm-act:hover {
+  color: var(--bmm-text);
+  background: var(--bmm-fill-hover);
+}
+
+.bmm-act.on {
+  color: var(--bmm-accent);
+  border-color: var(--bmm-accent-line);
+  background: var(--bmm-accent-soft);
+}
+
+/* 投币 / 收藏 / 分享会弹 B 站自己的弹窗：遮罩让位到最底层并去掉背景，
+ * 弹窗浮上来，完成后用右下角「回到总结」按钮复活遮罩。 */
+.bmm-block.bmm-behind {
+  z-index: 1;
+  background: transparent;
+  pointer-events: none;
+}
+
+.bmm-block.bmm-behind .bmm-block-glow,
+.bmm-block.bmm-behind .bmm-block-card {
+  display: none !important;
+}
+
+.bmm-back-sum {
+  display: none;
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 2147483600;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--bmm-accent-line);
+  background: var(--bmm-accent);
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: var(--bmm-shadow-sm);
+}
+
+.bmm-back-sum.show {
+  display: inline-flex;
+}
+
+/* ---------------- 推荐过滤 ---------------- */
+.bmm-hide {
+  display: none !important;
+}
+
+.bmm-dim {
+  opacity: 0.22 !important;
+  filter: grayscale(1) !important;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.bmm-dim:hover {
+  opacity: 0.85 !important;
+  filter: none !important;
+}
+
+.bmm-rec-note {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147482999;
+  max-width: 300px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-note-bg);
+  backdrop-filter: blur(8px);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--bmm-text-3);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  box-shadow: var(--bmm-shadow-sm);
+  animation: bmm-fade 0.2s ease-out;
+}
+
+.bmm-rec-note .bmm-note-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--bmm-accent);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+}
+
+.bmm-rec-note .bmm-note-link:hover {
+  text-decoration: underline;
+}
+
+.bmm-rec-note .bmm-note-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--bmm-text-4);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+  margin-left: auto;
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.15s;
+}
+
+.bmm-rec-note .bmm-note-close:hover {
+  color: var(--bmm-accent);
+}
+
+.bmm-rec-note .bmm-note-err {
+  width: 100%;
+  color: var(--bmm-warn);
+  font-size: 11px;
+}
+
+[data-bmm-score] {
+  cursor: default;
+}
+/* ---------------- 临时看原首页时的返回入口 ---------------- */
+#bmm-bypass-exit.bmm-bypass-exit {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 2147483002;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--bmm-line);
+  background: var(--bmm-note-bg);
+  color: var(--bmm-text-2);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: var(--bmm-shadow-sm);
+  backdrop-filter: blur(8px);
+  transition: color 0.15s, border-color 0.15s;
+}
+
+#bmm-bypass-exit.bmm-bypass-exit:hover {
+  color: var(--bmm-accent);
+  border-color: var(--bmm-accent-line);
+}

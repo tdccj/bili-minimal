@@ -1,0 +1,8 @@
+# 系统噪声
+.DS_Store
+._*
+
+# 打包产物：压缩包与已签名包入库（AMO 签名同一版本只能签一次，重建不了）；
+# dist/chrome、dist/firefox 是 extension/ 的解压副本，跑 ./build.sh 随时生成，不入库
+dist/chrome/
+dist/firefox/

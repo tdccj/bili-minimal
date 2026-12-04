@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B站极简 · 设置</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div>
+          <div class="title-row">
+            <h1>B站极简</h1>
+            <label class="quick-switch" title="一键开关「分区 / 关键词拦截」">
+              <input type="checkbox" id="block-quick" />
+              <span class="quick-switch-track"><span class="quick-switch-knob"></span></span>
+              <span class="quick-switch-text" id="block-quick-text">拦截</span>
+            </label>
+          </div>
+          <p class="sub">改完即存，无需点击保存 · 已打开的 B 站页面会自动生效</p>
+        </div>
+        <div class="top-right">
+          <a class="top-link" href="https://www.bilibili.com/">返回首页</a>
+          <span class="ver" id="ver"></span>
+        </div>
+      </header>
+
+      <section>
+        <h2><span class="dot"></span>外观</h2>
+        <div class="segmented" id="theme-group">
+          <button type="button" class="seg" data-theme="auto">跟随系统</button>
+          <button type="button" class="seg" data-theme="light">浅色</button>
+          <button type="button" class="seg" data-theme="dark">深色</button>
+        </div>
+        <p class="hint">
+          作用于极简首页、拦截页、推荐提示浮条和本设置页。极简首页右上角也有一个「跟随系统 / 浅色 / 深色」按钮可以直接循环切换。
+        </p>
+      </section>
+
+      <section>
+        <h2><span class="dot"></span>极简首页</h2>
+        <label class="switch"><input type="checkbox" id="home-enabled" /><span>打开 bilibili.com 时替换为极简首页</span></label>
+        <label class="switch"><input type="checkbox" id="home-clock" /><span>显示时钟与日期</span></label>
+        <label class="switch"><input type="checkbox" id="home-stats" /><span>显示今日拦截 / 过滤统计</span></label>
+        <label class="switch"><input type="checkbox" id="home-watchlist" /><span>在首页显示「在看视频」（关掉后这块完全不出现，也不拉封面）</span></label>
+
+        <div class="field">
+          <div class="label">快捷入口</div>
+          <div class="chips" id="home-links"></div>
+        </div>
+
+        <div class="field">
+          <div class="label">自定义入口（每行一条：名称 | 链接）</div>
+          <textarea id="home-extra" rows="3" placeholder="我的收藏 | https://space.bilibili.com/123456/favlist"></textarea>
+        </div>
+
+        <div class="field">
+          <div class="label">在看视频（最多 <b id="watch-max">9</b> 个，已放 <b id="watch-count">0</b> 个，显示在首页下方）</div>
+          <div class="watch-add">
+            <input type="text" id="watch-input" placeholder="粘贴视频链接或 BV 号，例如 BV1xx411c7mD" spellcheck="false" />
+            <button type="button" id="watch-add">添加</button>
+          </div>
+          <div class="hint">自动拉取标题、封面和时长。首页按数量排布：1 个单列、2-4 个两列、5-9 个三列（9 个正好 3×3），整体居中并自适应窗口宽度。点右侧 ↑ ↓ 调顺序，× 删除。</div>
+          <div class="watch-list" id="watch-list"></div>
+          <span class="status" id="watch-status"></span>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="dot"></span>视频页推荐过滤</h2>
+        <label class="switch"><input type="checkbox" id="rec-enabled" /><span>只保留和当前视频真正相关的推荐</span></label>
+
+        <div class="row2">
+          <div class="field">
+            <label for="rec-mode">打分方式</label>
+            <select id="rec-mode">
+              <option value="hybrid">本地规则 + AI 复判（推荐）</option>
+              <option value="ai">只看 AI</option>
+              <option value="local">只看本地规则（不联网）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rec-hidemode">低于阈值时</label>
+            <select id="rec-hidemode">
+              <option value="remove">直接移除</option>
+              <option value="dim">淡化保留（点显示可还原）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rec-threshold">保留阈值：<b id="rec-threshold-val">60</b> 分（分数 ≥ 阈值才留下）</label>
+          <input type="range" id="rec-threshold" min="0" max="100" step="5" />
+          <div class="hint">调高更干净（70-80），调低更宽松（40-50）。本地规则下同分区约 26 分起点，标题高度相似能到 60+。</div>
+        </div>
+
+        <label class="switch"><input type="checkbox" id="rec-special" /><span>同时隐藏直播 / 活动 / 广告卡</span></label>
+        <label class="switch"><input type="checkbox" id="rec-score" /><span>鼠标悬停显示相关度与判定理由</span></label>
+
+        <div class="field">
+          <label for="rec-aimax">每轮交给 AI 的候选上限</label>
+          <input type="number" id="rec-aimax" min="5" max="40" step="1" />
+          <div class="hint">右侧推荐一般 20 条，按本地分从高到低取前 N 条送 AI。结果会缓存 7 天，同一视频不会重复调用。</div>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="dot"></span>拦截规则</h2>
+        <div class="pause-row" id="pause-row" hidden>
+          <span>拦截已暂停至 <b id="pause-until"></b></span>
+          <button type="button" class="mini" id="pause-resume">恢复拦截</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="block-enabled" /><span>命中规则时整页拦截并提醒</span></label>
+
+        <div class="field">
+          <div class="label">屏蔽分区（已选 <b id="block-count">0</b> 个）</div>
+          <input type="text" id="block-search" placeholder="搜索分区名，例如：娱乐、鬼畜、综艺" />
+          <div class="chips scroll" id="block-partitions"></div>
+          <div class="hint">标「娱乐」的是常见消遣分区，可点下面的按钮一键加入。</div>
+          <div class="mini-actions">
+            <button type="button" class="mini" id="pick-entertainment">加入常见娱乐分区</button>
+            <button type="button" class="mini" id="clear-partitions">清空</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="block-keywords">屏蔽关键词（每行一个，标题 / 标签命中即拦截）</label>
+          <textarea id="block-keywords" rows="4" placeholder="明星&#10;吃瓜&#10;切片"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="block-whitelist">白名单关键词（每行一个，命中则不拦截）</label>
+          <textarea id="block-whitelist" rows="2" placeholder="深度学习"></textarea>
+        </div>
+
+        <div class="field">
+          <div class="label">关键词匹配范围</div>
+          <div class="chips">
+            <label class="chip-check"><input type="checkbox" id="block-f-title" /><span>标题</span></label>
+            <label class="chip-check"><input type="checkbox" id="block-f-tags" /><span>标签</span></label>
+            <label class="chip-check"><input type="checkbox" id="block-f-up" /><span>UP 主</span></label>
+            <label class="chip-check"><input type="checkbox" id="block-f-desc" /><span>简介</span></label>
+          </div>
+        </div>
+
+        <label class="switch"><input type="checkbox" id="block-also" /><span>命中的视频也一并从右侧推荐里隐藏</span></label>
+        <label class="switch"><input type="checkbox" id="block-pass" /><span>拦截页提供「本次继续观看」（30 分钟内有效）</span></label>
+        <label class="switch"><input type="checkbox" id="block-pause" /><span>拦截页提供「暂停拦截」（30 分钟 / 今天，期间所有视频都不再拦截）</span></label>
+
+        <div class="field">
+          <label for="block-autoback">自动返回首页（秒，0 表示不自动）</label>
+          <input type="number" id="block-autoback" min="0" max="30" step="1" />
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="dot"></span>AI 设置</h2>
+        <label class="switch"><input type="checkbox" id="ai-enabled" /><span>启用 AI 复判（右侧推荐交给 AI 判断相关度）</span></label>
+
+        <label class="switch"><input type="checkbox" id="ai-summary" /><span>拦截页提供「AI 总结」（读字幕，提炼核心论点 / 结论 / 数据）</span></label>
+        <div class="hint">
+          被拦下的视频页会多一个「AI 总结」开关；只有你自己手动打开它，扩展才会去取字幕并调用 AI（会产生额度）。
+          字幕来自 B 站（需登录），没有字幕时退到 B 站官方 AI 总结。<b>会把字幕全文发给下面这个接口</b>，请自行确认该接口可信。
+          这两项共用下面的接口配置；只开「AI 总结」时不必打开「AI 复判」。
+        </div>
+
+        <div class="field">
+          <label for="ai-baseurl">接口地址</label>
+          <input type="text" id="ai-baseurl" placeholder="https://api.openai.com/v1" spellcheck="false" />
+          <div class="hint">填到 /v1 即可，扩展会自己拼 /chat/completions。DeepSeek：https://api.deepseek.com/v1 · 本地 Ollama：http://localhost:11434/v1</div>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="ai-key">API Key</label>
+            <input type="password" id="ai-key" placeholder="sk-..." spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="ai-model">模型</label>
+            <input type="text" id="ai-model" placeholder="gpt-4o-mini" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="ai-authorize">授权该域名</button>
+          <button type="button" id="ai-test">测试连接</button>
+          <span class="status" id="ai-status"></span>
+        </div>
+
+        <p class="hint">
+          隐私：只把「当前视频的标题 / 分区 / 标签 / UP 主」和「候选视频的标题 / 分区 / UP 主」发给上面这个接口；
+          开了「AI 总结」并手动打开拦截页那个开关时，额外发送该视频的字幕文本。不发送 cookie、不发送账号信息。
+          不配置 AI 也能用，本地规则完全离线。
+        </p>
+      </section>
+
+      <section>
+        <h2><span class="dot"></span>其他</h2>
+        <p class="hint">
+          首页右上角有「原首页」按钮可临时查看 10 分钟。规则改完刷新页面生效；已在播放的页面会在 1 秒内重新判定。
+        </p>
+        <div class="actions">
+          <button type="button" class="danger" id="reset">恢复默认设置</button>
+          <span class="status" id="save-status"></span>
+        </div>
+      </section>
+    </div>
+
+    <script src="../common/util.js"></script>
+    <script src="../common/partitions.js"></script>
+    <script src="../common/settings.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
