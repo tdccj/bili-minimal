@@ -242,11 +242,14 @@ cat VERSION          # 1.1.0 —— 唯一来源
 ./build.sh           # 校验三者一致，产物名带版本：bilibili-minimal-chrome-1.2.0.zip
 ./sign.sh            # Firefox 走 AMO 重新签名（同版本只能签一次）
 node fetch-signed.js # 本地签名包丢了/被删了：从 AMO 把当前版本的签名包取回来
+./secret-scan.sh --install   # 只需一次：装上 pre-commit 密钥扫描
 ```
 
 - `VERSION` 是唯一版本来源，`build.sh` 发现两份 manifest 与它不一致会直接报错退出
 - `extension/src/common/util.js` 的 `BMM.VERSION` 从 `manifest.json` 读，不再手写
 - `build.sh` 只清 `dist/chrome`、`dist/firefox` 和旧包，不动 `dist/signed/`
+- **提交前会扫密钥**：`./secret-scan.sh --install` 把 `core.hooksPath` 指到 `githooks/`，之后每次 `git commit` 自动扫暂存区里的 token / 私钥 / cookie / `.env` 这类文件，命中就打码打印并拒绝提交（误报在该行加注释 `secret-scan:allow`；跳过用 `git commit --no-verify`，不推荐）。全量审计用 `./secret-scan.sh --all`
+- `.gitignore` 挡住了 `.env` / `*.pem` / `*.key` / `amo.env` 等凭据文件，别为了图方便把它们移进项目目录
 - `dist/signed/` 只保留**每个大版本（主.次）的最后一个构建** + **最近两次构建**；`sign.sh` 跑完会自动执行 `./prune-dist.sh`（也可手动跑，`--dry` 先看会删什么）。被清掉的历史签名包随时能从 AMO 取回：`node fetch-signed.js`
 - Firefox 的 AMO unlisted 扩展**不会自动更新**，新版本要手动装一次：`about:addons` → 齿轮 →「从文件安装附加组件」，或直接双击 xpi
 - 每个版本在 [CHANGELOG.md](CHANGELOG.md) 记一节（新增 / 变更 / 修复）
@@ -260,6 +263,8 @@ CHANGELOG.md                   # 每个版本记一节
 build.sh                       # 打包出 dist/chrome 与 dist/firefox（校验版本一致）
 bump.sh                        # 升版本号：VERSION + 两份 manifest
 fetch-signed.js                # 从 AMO 取回当前版本的已签名 xpi
+secret-scan.sh                 # 提交前密钥扫描：--staged（默认）/ --all / --install
+githooks/pre-commit            # 上面那个扫描的 hook 入口（core.hooksPath=githooks）
 sign.sh                        # Firefox 走 AMO 自签名，产出双击可装的 .xpi
 prune-dist.sh                  # 清理 dist/signed：每个大版本留最后一个 + 最近两次
 dist/                          # 构建产物（可删可重建，含 安装说明.txt）

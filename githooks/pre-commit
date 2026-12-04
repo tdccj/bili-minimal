@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# git pre-commit：提交前扫暂存区的密钥
+# 安装：在仓库根目录执行 ./secret-scan.sh --install（会设置 core.hooksPath=githooks）
+exec "$(git rev-parse --show-toplevel)/secret-scan.sh" --staged

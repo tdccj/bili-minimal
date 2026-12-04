@@ -6,3 +6,15 @@
 # dist/chrome、dist/firefox 是 extension/ 的解压副本，跑 ./build.sh 随时生成，不入库
 dist/chrome/
 dist/firefox/
+
+# 密钥 / 凭据：这些文件不该进仓库（secret-scan.sh 的 pre-commit 也会拦）
+.env
+*.env
+amo.env
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+.netrc
