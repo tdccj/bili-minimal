@@ -116,7 +116,8 @@
         model: ($('ai-model').value || '').trim() || 'gpt-4o-mini'
       },
       summary: {
-        enabled: $('ai-summary').checked
+        enabled: $('ai-summary').checked,
+        autoWithinDay: $('ai-summary-auto').checked
       }
     });
   };
@@ -324,6 +325,7 @@
 
     $('ai-enabled').checked = !!state.ai.enabled;
     $('ai-summary').checked = !!(state.summary && state.summary.enabled);
+    $('ai-summary-auto').checked = !!(state.summary && state.summary.autoWithinDay);
     $('ai-baseurl').value = state.ai.baseUrl || '';
     $('ai-key').value = state.ai.apiKey || '';
     $('ai-model').value = state.ai.model || 'gpt-4o-mini';

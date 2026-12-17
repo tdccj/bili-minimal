@@ -64,9 +64,11 @@
       timeoutMs: 20000,
       temperature: 0
     },
-    /* 拦截页的「AI 总结」：默认关，只有用户在拦截页手动打开开关才会读字幕、花额度 */
+    /* 拦截页 / 视频页的「AI 总结」：默认关；开启后仍默认需手动点开，除非再开「一天内自动总结」 */
     summary: {
-      enabled: false
+      enabled: false,
+      /* 发布未满 24 小时的视频：进页后自动打开总结页（会取字幕并调用 AI） */
+      autoWithinDay: false
     }
   };
 
