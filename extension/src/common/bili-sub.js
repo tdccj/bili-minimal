@@ -180,9 +180,31 @@
 
   const LAN_ORDER = ['ai-zh', 'zh-CN', 'zh-Hans', 'zh', 'zh-Hant', 'ai-en', 'en'];
 
-  const pickSubtitle = (list) => {
-    const items = (list || []).filter((x) => x && x.subtitle_url);
+  /* subtitle_url 优先；部分接口只给 subtitle_url_v2（subtitle.bilibili.com） */
+  const trackUrl = (item) => String((item && (item.subtitle_url || item.subtitle_url_v2)) || '').trim();
+
+  /* http:// 与 // 都升到 https，避免混合内容 / SW 仅放行 https 的 allowlist 拒收 */
+  const absSubtitleUrl = (url) => {
+    let u = String(url || '').trim();
+    if (!u) return '';
+    if (u.startsWith('//')) u = 'https:' + u;
+    if (typeof BMM.httpsify === 'function') return BMM.httpsify(u);
+    return u.replace(/^http:\/\//i, 'https://');
+  };
+
+  const pickSubtitle = (list, meta) => {
+    let items = (list || []).filter((x) => trackUrl(x));
     if (!items.length) return null;
+    /* dm/view 偶发脏数据：优先 URL 路径里同时带上当前 aid+cid 的轨道 */
+    if (meta && meta.aid && meta.cid) {
+      const aid = String(meta.aid);
+      const cid = String(meta.cid);
+      const matched = items.filter((x) => {
+        const u = trackUrl(x);
+        return u.includes(aid) && u.includes(cid);
+      });
+      if (matched.length) items = matched;
+    }
     for (const want of LAN_ORDER) {
       const hit = items.find((x) => String(x.lan || '').startsWith(want) || String(x.lan_doc || '').includes(want));
       if (hit) return hit;
@@ -213,7 +235,8 @@
   };
 
   const fetchSubtitleText = async (url) => {
-    const abs = String(url).startsWith('//') ? 'https:' + url : String(url);
+    const abs = absSubtitleUrl(url);
+    if (!abs) throw new Error('字幕地址为空');
     let text = '';
     try {
       const res = await fetch(abs, { headers: { Accept: 'application/json' } });
@@ -222,7 +245,7 @@
     } catch (err) {
       /* 内容脚本受页面 CORS 约束；退回后台（host 权限，无需 cookie） */
       BMM.log('字幕直连失败，改走后台', err);
-    /* 云端文本下载失败时走后台（host 权限，无需 cookie）；后台没响应时重试几次 */
+      /* 云端文本下载失败时走后台（host 权限，无需 cookie）；后台没响应时重试几次 */
       const res = await BMM.sendRetry({ type: 'sub:fetch', url: abs });
       if (!res || !res.ok) throw new Error((res && res.error) || '字幕下载失败');
       text = res.text;
@@ -234,6 +257,16 @@
       throw new Error('字幕不是 JSON');
     }
     return subtitleToText((json && json.body) || []);
+  };
+
+  const tryPickedTrack = async (picked) => {
+    const url = trackUrl(picked);
+    if (!url) return null;
+    const text = await fetchSubtitleText(url);
+    if (text && text.length > 40) {
+      return { ok: true, kind: 'subtitle', text, lang: picked.lan_doc || picked.lan || '', chars: text.length };
+    }
+    return null;
   };
 
   /* ---------- 主流程 ---------- */
@@ -264,7 +297,7 @@
     }
     if (!meta.cid) return { ok: false, code: 'ERROR', error: '拿不到 cid' };
 
-    /* 1. 字幕列表（player/wbi/v2，需要登录态，否则 B 站返回空） */
+    /* 登录态：优先用缓存的 nav.isLogin；拿不到 key 时不当作已登录 */
     let login = true;
     try {
       const keys = await getKeys(false);
@@ -273,21 +306,43 @@
       /* ignore */
     }
 
+    let needLoginSubtitle = false;
+
+    /* 1. 字幕列表（player/wbi/v2；未登录时常 need_login_subtitle + 空列表） */
     try {
       const json = await signedGet('/x/player/wbi/v2', { bvid: meta.bvid, cid: meta.cid });
-      const subs = (json && json.data && json.data.subtitle && json.data.subtitle.subtitles) || [];
-      const picked = pickSubtitle(subs);
+      const data = (json && json.data) || {};
+      needLoginSubtitle = !!data.need_login_subtitle;
+      const subs = (data.subtitle && data.subtitle.subtitles) || [];
+      const picked = pickSubtitle(subs, meta);
       if (picked) {
-        const text = await fetchSubtitleText(picked.subtitle_url);
-        if (text && text.length > 40) {
-          return { ok: true, kind: 'subtitle', text, lang: picked.lan_doc || picked.lan || '', chars: text.length };
-        }
+        const hit = await tryPickedTrack(picked);
+        if (hit) return hit;
       }
     } catch (err) {
       BMM.log('字幕接口失败', err);
     }
 
-    /* 2. 官方 AI 总结（同样需要登录） */
+    /* 2. 匿名可用的 AI/人工字幕列表（dm/view）；player 空列表时兜底 */
+    if (meta.aid && meta.cid) {
+      try {
+        const json = await signedGet('/x/v2/dm/view', {
+          type: 1,
+          oid: meta.cid,
+          pid: meta.aid
+        });
+        const subs = (json && json.data && json.data.subtitle && json.data.subtitle.subtitles) || [];
+        const picked = pickSubtitle(subs, meta);
+        if (picked) {
+          const hit = await tryPickedTrack(picked);
+          if (hit) return hit;
+        }
+      } catch (err) {
+        BMM.log('dm/view 字幕列表失败', err);
+      }
+    }
+
+    /* 3. 官方 AI 总结（同样需要登录） */
     if (meta.aid && meta.cid && meta.mid) {
       try {
         const json = await signedGet('/x/web-interface/view/conclusion/get', {
@@ -317,7 +372,8 @@
       }
     }
 
-    if (!login) {
+    /* player 明确要求登录、且 dm/view / 总结都没拿到文本 → 提示登录；否则才说「没有字幕」 */
+    if (needLoginSubtitle || !login) {
       return { ok: false, code: 'NEED_LOGIN', error: '这个接口要登录 B 站才给字幕：请先登录再试' };
     }
     return { ok: false, code: 'NO_TEXT', error: '这个视频没有可用字幕，B 站也没有生成 AI 总结' };
