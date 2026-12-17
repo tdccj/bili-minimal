@@ -489,10 +489,12 @@ async function aiSummaryMerge(payload) {
   return out;
 }
 
-/* 字幕文件兜底下载：内容脚本受页面 CORS 限制时用（只允许 hdslb 域名，避免变成任意代理） */
+/* 字幕文件兜底下载：内容脚本受页面 CORS 限制时用（只允许字幕 CDN，避免变成任意代理） */
 async function subFetch(url) {
   const raw = String(url || '');
-  if (!/^https:\/\/[\w.-]*hdslb\.com\//.test(raw)) return { ok: false, error: '不允许的地址' };
+  if (!/^https:\/\/([\w.-]*hdslb\.com|subtitle\.bilibili\.com)\//.test(raw)) {
+    return { ok: false, error: '不允许的地址' };
+  }
   try {
     const res = await fetch(raw, { headers: { Accept: 'application/json' } });
     if (!res.ok) return { ok: false, error: 'HTTP ' + res.status };

@@ -3,6 +3,13 @@
 版本号遵循语义化版本：`主版本.次版本.修订号`。
 唯一来源是根目录的 `VERSION` 文件，`./bump.sh <版本>` 会同步写进两份 manifest，`./build.sh` 会校验三者一致。
 
+## 1.3.15 · 2026-12-17
+
+### 修复
+- **字幕列表匿名为空**：`/x/player/wbi/v2` 未登录时常返回 `need_login_subtitle` + 空列表。空列表时改为再试 `/x/v2/dm/view`（type=1, oid=cid, pid=aid，WBI 签名），可拿到 AI/人工轨道。
+- **NEED_LOGIN 误报**：仅在 player 标明需要登录、且 dm/view / 官方总结都拿不到文本时才提示登录；有 dm/view 轨道时匿名也能出稿。
+- **字幕下载 URL**：`http://` 与 `//` 统一升到 `https://`；接受 `subtitle_url_v2`；后台 `sub:fetch` 与 host_permissions 小幅放行 `subtitle.bilibili.com`。
+
 ## 1.3.14 · 2026-12-02
 
 ### 新增
