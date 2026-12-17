@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "B站极简 · BiliMinimal",
-  "version": "1.3.16",
+  "version": "1.3.17",
   "description": "把 B 站变回「我要看什么就搜什么」：极简首页（搜索 / 时钟 / 在看视频）、视频页只留真正相关的推荐、命中屏蔽分区或关键词直接拦下。默认全部在本机运行，不注册、不上传。",
   "browser_specific_settings": {
     "gecko": {

@@ -79,6 +79,8 @@
     let summaryMounted = null;
     let entryEl = null;
     let summaryPageOpen = false;
+    /* 本页会话里已经自动打开过总结的 bvid，避免 tick/refresh 反复弹 */
+    const autoSummaryTried = new Set();
     let pausedStates = null;
     let countdownTimer = null;
     let muteTimer = null;
@@ -247,11 +249,28 @@
         up: '',
         desc: '',
         duration: 0,
+        pubdate: 0,
         cid: 0,
         aid: 0,
         mid: 0
       };
       showSummaryOverlay(cur);
+    };
+
+    /* 发布未满 24h：复用独立总结页（autoOpen），不碰拦截页开关 */
+    const maybeAutoSummary = (cur) => {
+      if (destroyed || summaryPageOpen || overlayEl) return;
+      const sum = settings.summary;
+      if (!sum || !sum.enabled || !sum.autoWithinDay || !BMM.mountSummary) return;
+      const bvid = cur && cur.bvid;
+      if (!bvid || autoSummaryTried.has(bvid)) return;
+      const pub = Number(cur.pubdate) || 0;
+      if (!pub) return;
+      const ageSec = Date.now() / 1000 - pub;
+      if (ageSec < 0 || ageSec > 86400) return;
+      if (isPlayerFullscreen()) return;
+      autoSummaryTried.add(bvid);
+      openSummaryPage();
     };
 
     const ensureEntry = () => {
@@ -696,7 +715,10 @@
       hideCurtain();
       /* 没被拦截：给一个总结入口，不打扰；被拦截时用拦截页里的开关 */
       if (blocked) dropEntry();
-      else ensureEntry();
+      else {
+        ensureEntry();
+        maybeAutoSummary(cur);
+      }
 
       /* 2. 推荐过滤 */
       if (settings.rec.enabled) {

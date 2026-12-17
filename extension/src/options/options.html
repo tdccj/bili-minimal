@@ -160,9 +160,11 @@
         <h2><span class="dot"></span>AI 设置</h2>
         <label class="switch"><input type="checkbox" id="ai-enabled" /><span>启用 AI 复判（右侧推荐交给 AI 判断相关度）</span></label>
 
-        <label class="switch"><input type="checkbox" id="ai-summary" /><span>拦截页提供「AI 总结」（读字幕，提炼核心论点 / 结论 / 数据）</span></label>
+        <label class="switch"><input type="checkbox" id="ai-summary" /><span>拦截页 / 视频页提供「AI 总结」（读字幕，提炼核心论点 / 结论 / 数据）</span></label>
+        <label class="switch"><input type="checkbox" id="ai-summary-auto" /><span>一天内自动总结（发布未满 24 小时的视频进页后自动打开总结）</span></label>
         <div class="hint">
-          被拦下的视频页会多一个「AI 总结」开关；只有你自己手动打开它，扩展才会去取字幕并调用 AI（会产生额度）。
+          总开关打开后：被拦下的视频页有「AI 总结」开关，未拦截页右下角有入口；默认仍要你手动点开才会取字幕、调用 AI（会产生额度）。
+          再打开「一天内自动总结」时，对<strong>发布未满 24 小时</strong>且未被拦截的视频会自动打开同一总结页（每个视频本页只自动一次）。
           字幕来自 B 站（需登录），没有字幕时退到 B 站官方 AI 总结。<b>会把字幕全文发给下面这个接口</b>，请自行确认该接口可信。
           这两项共用下面的接口配置；只开「AI 总结」时不必打开「AI 复判」。
         </div>
