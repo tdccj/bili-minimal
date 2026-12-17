@@ -185,6 +185,14 @@
     $('block-count').textContent = String(selectedTnames.size);
   };
 
+  /* 按 selectedTnames 刷新 chip 高亮（全选 / 反选 / 娱乐 / 清空共用） */
+  const syncPartitionChips = () => {
+    document.querySelectorAll('#block-partitions .chip').forEach((chip) => {
+      chip.classList.toggle('on', selectedTnames.has(chip.getAttribute('data-tname')));
+    });
+    updateCount();
+  };
+
   /* ---------- 在看视频 ---------- */
   const getWatch = () => {
     if (!state.home) state.home = {};
@@ -415,17 +423,28 @@
 
     $('pick-entertainment').addEventListener('click', () => {
       for (const name of ENT_NAMES) selectedTnames.add(name);
-      document.querySelectorAll('#block-partitions .chip').forEach((chip) => {
-        chip.classList.toggle('on', selectedTnames.has(chip.getAttribute('data-tname')));
-      });
-      updateCount();
+      syncPartitionChips();
+      save();
+    });
+
+    $('select-all-partitions').addEventListener('click', () => {
+      for (const { tname } of BMM.allTnameEntries()) selectedTnames.add(tname);
+      syncPartitionChips();
+      save();
+    });
+
+    $('invert-partitions').addEventListener('click', () => {
+      for (const { tname } of BMM.allTnameEntries()) {
+        if (selectedTnames.has(tname)) selectedTnames.delete(tname);
+        else selectedTnames.add(tname);
+      }
+      syncPartitionChips();
       save();
     });
 
     $('clear-partitions').addEventListener('click', () => {
       selectedTnames.clear();
-      document.querySelectorAll('#block-partitions .chip').forEach((chip) => chip.classList.remove('on'));
-      updateCount();
+      syncPartitionChips();
       save();
     });
 
